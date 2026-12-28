@@ -19,7 +19,7 @@ namespace
     // The feeling that each know or rumor level needs.
     float s_BaseNpcRepThresholds[BASE_NPC_REP_LEVEL_COUNT] = { 0.0f, 0.2f, 0.4f, 0.6f };
 
-    float s_BarBribeTargetReputation = 0.6f;
+    float s_BarBribeTargetReputation = -0.3f;  // HD rebalance (vanilla default: 0.6f)
 
     const DecompExtended::Key BAR_NPC_KEYS[] = {
         DecompExtended::Float("Bar", "rumor_reputation_level_0", &s_BaseNpcRepThresholds[0], 0.0f,
@@ -42,7 +42,7 @@ namespace
                             "Reputation from which a bar character offers rumours and know lines "
                             "of level 3.")
             .Range(-1.0, 1.0),
-        DecompExtended::Float("Bar", "bribe_target_reputation", &s_BarBribeTargetReputation, 0.6f,
+        DecompExtended::Float("Bar", "bribe_target_reputation", &s_BarBribeTargetReputation, -0.3f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "Bribe raises reputation with the faction to this value. It is "
                             "offered only below this value. Price: reputation gain times 10 times "

@@ -12,7 +12,7 @@ namespace
     // From this feeling on a faction is friendly. Below it, and above s_NeutralFeelingFloor, it
     // is neutral.
     float s_FriendlyFeeling = 0.2f;
-    float s_NeutralFeelingFloor = -0.2f;
+    float s_NeutralFeelingFloor = -0.301f;  // HD rebalance (vanilla default: -0.2f)
 
     const DecompExtended::Key FEELING_KEYS[] = {
         DecompExtended::Float("Reputation", "friendly_threshold", &s_FriendlyFeeling, 0.2f,
@@ -22,7 +22,7 @@ namespace
                             "factions in encounters, and for attacks in random encounters and on "
                             "trade lanes.")
             .Range(-1.0, 1.0),
-        DecompExtended::Float("Reputation", "hostile_threshold", &s_NeutralFeelingFloor, -0.2f,
+        DecompExtended::Float("Reputation", "hostile_threshold", &s_NeutralFeelingFloor, -0.301f,
                             DecompExtended::SIDE_SERVER, "reputation",
                             "From this reputation downwards a faction counts as hostile to "
                             "another faction or to a player. Used in the same places as "
