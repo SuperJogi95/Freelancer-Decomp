@@ -241,8 +241,8 @@ namespace
     };
 } // namespace
 
-// The actions keep the order of the file. A second Cnd_* replaces the condition and its
-// messages.
+// The actions keep the order of the file. A further Cnd_* is ignored with a warning: the
+// first condition and its messages are kept (decomp-only change, see inside).
 // Retail: 0x06ebb850
 void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
 {
@@ -256,11 +256,16 @@ void Trigger::Load(INIReader* reader, UnknownCondition* outUnknown)
                 continue;
             if (this->Condition != nullptr)
             {
+                // Decomp-only change: keep the FIRST condition. HD's OpenSP m13.ini lists
+                // Cnd_True first and further conditions behind it; retail effectively honors
+                // the first, so those triggers fire as intended instead of waiting for the
+                // last one. No vanilla-compatible data uses more than one condition.
                 g_Fdump(FDUMP_WARNING,
-                      "%s(%d) : *** WARNING: %s: [Trigger] has a second condition %s; it replaces "
-                      "the first\n",
+                      "%s(%d) : *** WARNING: %s: [Trigger] has a further condition %s; the first "
+                      "condition is kept\n",
                       __FILE__, __LINE__, reader->GetFileName(), entry.Name);
-                EventIDs.clear();
+                matched = true;
+                break;
             }
             Condition = entry.Create(Mission);
             Condition->Parse(*reader);

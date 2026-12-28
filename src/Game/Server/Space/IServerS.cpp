@@ -406,6 +406,14 @@ void IServerImpl::PlayerLaunch(WorldObjectID shipID, GameClientID sessionID)
     spaceEnter.LaunchObjID = launchPoint.ObjectID;
     spaceEnter.LaunchIndex = launchPoint.Port;
     SendToAll<Message::SPACE_ENTER>(spaceEnter);
+
+    // Decomp-only: apply a ForceLand that arrived before the ship existed.
+    if (player->PendingForceLand != NO_BASE_ID)
+    {
+        UniverseBaseID const pendingBase = player->PendingForceLand;
+        player->PendingForceLand = NO_BASE_ID;
+        Server_LandPlayer(pendingBase, sessionID);
+    }
 }
 
 // Multiplayer only. Drops invalid values, the ship of somebody else, and a position outside of
@@ -1082,7 +1090,17 @@ void Server_LandPlayer(UniverseBaseID baseID, GameClientID sessionID)
     PlayerData const& slot = g_Players[sessionID];
     CSrvGameObject* shipObj = nullptr;
     CStarSystem* system = nullptr;
-    if (!Server_FindObject(slot.ShipObjectID, shipObj, system)) return;
+    if (!Server_FindObject(slot.ShipObjectID, shipObj, system))
+    {
+        // Decomp-only: the player has no ship yet (a mission force-lands the player
+        // while the character loads, before the client created the ship). Land when it appears.
+        g_Players[sessionID].PendingForceLand = baseID;
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : *** WARNING: ForceLand for player %u to base %u before the ship "
+                "exists; it is remembered\n",
+                __FILE__, __LINE__, (unsigned int)sessionID, (unsigned int)baseID);
+        return;
+    }
     if (system == nullptr)
     {
         g_Fdump(FDUMP_WARNING,

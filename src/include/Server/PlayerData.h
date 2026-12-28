@@ -316,6 +316,9 @@ public:
     BaseRoomID CurrentLocation;       // the room; 0 in space
     UniverseBaseID CurrentBase;       // the base; 0 in space
 
+    // Decomp-only: a ForceLand that arrived before the ship existed; PlayerLaunch applies it.
+    UniverseBaseID PendingForceLand = NO_BASE_ID;
+
     int Cash;                          // 0 to max_cash of [Economy]
     StarSystemID SystemID;
     GameArchetypeID ShipArchetype;
