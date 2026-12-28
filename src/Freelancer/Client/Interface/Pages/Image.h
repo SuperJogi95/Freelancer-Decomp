@@ -25,6 +25,9 @@ struct CUIImage : public IImage  // retail: Image
     void Draw() override;
 
     void Release();
+    // Widescreen: keep the picture's own aspect and cover the surface width
+    // instead of a 4:3 width (startup picture, loading screen).
+    void SetWidescreenFill(bool value);
     // Relative to the data path and TGAPath of the intro settings.
     bool LoadBmp(char const* path);
     // Relative to TGAPath. Only images with 32 bits per pixel.
@@ -32,6 +35,9 @@ struct CUIImage : public IImage  // retail: Image
 
 private:
     IBigImage2* m_BigImage;
+    int m_ImageWidth = 0;
+    int m_ImageHeight = 0;
+    bool m_WidescreenFill = false;
 
     CUIImage(CUIImage const&) = delete;
     CUIImage& operator=(CUIImage const&) = delete;

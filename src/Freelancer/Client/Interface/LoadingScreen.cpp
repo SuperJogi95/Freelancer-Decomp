@@ -261,7 +261,10 @@ bool CLoadingScreen::SetImage(char const* path)
     s_LoadingScreen.m_Screen.reset();
     s_LoadingScreen.m_Screen.reset(CreateImage());
     if (s_LoadingScreen.m_Screen != nullptr)
+    {
+        s_LoadingScreen.m_Screen->SetWidescreenFill(true);
         return s_LoadingScreen.m_Screen->Load(path);
+    }
     return false;
 }
 

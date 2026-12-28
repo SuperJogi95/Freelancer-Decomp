@@ -382,6 +382,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     LoadingScreenStart();
 
     CUIImage splash;
+    splash.SetWidescreenFill(true);
     Win3DSetViewport(nullptr, __FILE__, __LINE__);
     Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     if (splash.Load(splashPath))

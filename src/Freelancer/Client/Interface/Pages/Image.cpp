@@ -231,6 +231,13 @@ void CUIImage::Release()
         m_BigImage->Release();
         m_BigImage = nullptr;
     }
+    m_ImageWidth = 0;
+    m_ImageHeight = 0;
+}
+
+void CUIImage::SetWidescreenFill(bool value)
+{
+    m_WidescreenFill = value;
 }
 
 // Retail: 0x00565430
@@ -305,6 +312,8 @@ bool CUIImage::LoadBmp(char const* path)
             if (DALib::g_Dacom->CreateInstance(&desc,
                                              reinterpret_cast<void**>(&m_BigImage)) == 0)
             {
+                m_ImageWidth = (int)dib.dsBm.bmWidth;
+                m_ImageHeight = (int)dib.dsBm.bmHeight;
                 result = true;
             }
             else
@@ -394,6 +403,8 @@ bool CUIImage::LoadTGA(char const* path)
                 else if (DALib::g_Dacom->CreateInstance(
                              &imageDesc, reinterpret_cast<void**>(&m_BigImage)) == 0)
                 {
+                    m_ImageWidth = (int)width;
+                    m_ImageHeight = (int)height;
                     result = true;
                 }
                 else
@@ -441,18 +452,34 @@ void CUIImage::Draw()
         pipeline->SetTextureStageState(1, setting->Type, setting->Value);
 
     RECT dest;
-    // Decomp-only widescreen: the picture keeps 4:3.
-    LONG const imageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
-    LONG const spare = (LONG)g_RenderSurfaceWidth - imageWidth;
+    // Widescreen: a picture marked for fill keeps its own aspect and covers the
+    // surface width; other pictures keep a 4:3 width, as before. The original
+    // stretches every picture to the whole surface.
+    LONG const surfaceWidth = (LONG)g_RenderSurfaceWidth;
+    LONG const surfaceHeight = (LONG)g_RenderSurfaceHeight;
+    LONG imageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
+    LONG imageHeight = surfaceHeight;
+    if (m_WidescreenFill && m_ImageWidth > 0 && m_ImageHeight > 0 && surfaceHeight > 0)
+    {
+        double const imageAspect = (double)m_ImageWidth / (double)m_ImageHeight;
+        double const surfaceAspect = (double)surfaceWidth / (double)surfaceHeight;
+        if (imageAspect >= surfaceAspect)
+        {
+            imageWidth = surfaceWidth;
+            imageHeight = (LONG)((double)surfaceWidth / imageAspect + 0.5);
+        }
+    }
+    LONG const spare = surfaceWidth - imageWidth;
     if (s_ImageWidescreenAlign < 0)
         dest.left = 0;
     else if (s_ImageWidescreenAlign > 0)
         dest.left = spare;
     else
         dest.left = spare / 2;
-    dest.top = (LONG)g_RenderSurfaceHeight;
+    LONG const vertical = (surfaceHeight - imageHeight) / 2;
+    dest.top = surfaceHeight - vertical;
     dest.right = dest.left + imageWidth;
-    dest.bottom = 0;
+    dest.bottom = vertical;
     float const color[3] = {1.0f, 1.0f, 1.0f};
     m_BigImage->SetAlpha(1.0f);
     m_BigImage->SetColor(color);
