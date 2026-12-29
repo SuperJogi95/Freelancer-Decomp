@@ -10,6 +10,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/CmnMisc.h"
 #include "GameFlow/CharacterObject.h"
+#include "GameFlow/AnimNameRemap.h"
 #include "Script.h"
 
 #include <cstddef>
@@ -102,7 +103,27 @@ CThornDeformable::AimSlot* CThornDeformable::FindAim(void const* key)
 Genresult DACOM_API CThornDeformable::StartMotion(ThornMotionEventDesc const* desc)
 {
     char const* const lockedBone = desc->LockedBone;
-    unsigned const scriptID = CreateID(desc->Animation);
+
+    // Scenes authored for the male PC reference Sc_ML* scripts; a female body deforms under
+    // them. Translate the name when this character's costume is female (male NPCs unaffected).
+    char const* animation = desc->Animation;
+    if (m_Character != nullptr &&
+        GetCostumeDescriptions()->GetCostumeGender(m_Character->GetProps().Cost) == GENDER_FEMALE)
+    {
+        char const* femaleName = nullptr;
+        if (TryRemapAnimNameForFemaleBody(animation, &femaleName))
+        {
+            if (femaleName == nullptr)
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: No female equivalent for animation (%s), skipping\n",
+                      __FILE__, __LINE__, animation);
+                return GR_OK;
+            }
+            animation = femaleName;
+        }
+    }
+
+    unsigned const scriptID = CreateID(animation);
 
     // More than 32 motions at a time are ignored. The original writes in front of the array.
     MotionSlot* const motion = FindFreeMotion();
@@ -122,7 +143,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(ThornMotionEventDesc const* de
 
     Genresult const playResult = DALib::g_Deform->Play(
         m_Character->GetLOD().Instance, &motion->Handle, animScript,
-        desc->Animation, desc->StartTime, desc->TransTime, desc->TimeScale, desc->Weight,
+        animation, desc->StartTime, desc->TransTime, desc->TimeScale, desc->Weight,
         desc->EventFlags, desc->Heading, nullptr);
     m_Character->AddMotionHandle(motion->Handle);
 

@@ -113,6 +113,7 @@
     <ClInclude Include="Client\NeuroNet\Missions\NNMissionMessage.h" />
     <ClInclude Include="Client\Common\Audio\ISound.h" />
     <ClInclude Include="Client\GameFlow\CharacterInfoDB.h" />
+    <ClInclude Include="Client\GameFlow\AnimNameRemap.h" />
     <ClInclude Include="Client\NeuroNet\Dialogs\NNExit.h" />
     <ClInclude Include="Client\NeuroNet\ListRow.h" />
     <ClInclude Include="Client\NeuroNet\NNHelp.h" />
@@ -489,6 +490,7 @@
     <ClCompile Include="Client\GameFlow\RoomControl.cpp" />
     <ClCompile Include="Client\GameFlow\RoomControlHotspot.cpp" />
     <ClCompile Include="Client\GameFlow\AnimScriptSet.cpp" />
+    <ClCompile Include="Client\GameFlow\AnimNameRemap.cpp" />
     <ClCompile Include="Client\Space\Effects\FlashLight.cpp" />
     <ClCompile Include="Client\GameFlow\GF.cpp" />
     <ClCompile Include="Client\GameFlow\Hotspot.cpp" />
