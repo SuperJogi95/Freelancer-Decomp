@@ -211,13 +211,17 @@ enum FactionEmpathyEvent
     FACTION_EVENT_OBJECT_DESTRUCTION = 0,
     FACTION_EVENT_RANDOM_MISSION_SUCCESS = 1,
     FACTION_EVENT_RANDOM_MISSION_FAILURE = 2,
-    FACTION_EVENT_RANDOM_MISSION_ABORTION = 3
+    FACTION_EVENT_RANDOM_MISSION_ABORTION = 3,
+    // Decomp-only: buying / selling commodities at a base; the rate in empathy.ini is the
+    // reputation per 100000 credits of trade value (goods_buy / goods_sell events).
+    FACTION_EVENT_GOODS_BUY = 4,
+    FACTION_EVENT_GOODS_SELL = 5
 };
 
 struct FactionEmpathy
 {
     std::vector<FactionEmpathyRate> EmpathyRates;  // lowest rate first
-    float EventRates[4] = {};                       // by FactionEmpathyEvent
+    float EventRates[6] = {};                       // by FactionEmpathyEvent
 };
 
 void __cdecl LoadFactionEmpathy(char const* relativePath);

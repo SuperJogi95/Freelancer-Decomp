@@ -882,6 +882,10 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
                     index = FACTION_EVENT_RANDOM_MISSION_FAILURE;
                 else if (_stricmp(event, "random_mission_abortion") == 0)
                     index = FACTION_EVENT_RANDOM_MISSION_ABORTION;
+                else if (_stricmp(event, "goods_buy") == 0)
+                    index = FACTION_EVENT_GOODS_BUY;
+                else if (_stricmp(event, "goods_sell") == 0)
+                    index = FACTION_EVENT_GOODS_SELL;
                 else
                     continue;
                 empathy.EventRates[index] = reader.GetValueFloat(1);

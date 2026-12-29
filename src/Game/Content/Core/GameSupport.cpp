@@ -9,6 +9,7 @@
 #include "SpaceSupport/GateLocks.h"
 #include "StaticIDs.h"
 #include "Bases/BaseDB.h"
+#include "NPCs/FactionProps.h"
 #include "SpaceSupport/DockQueues.h"
 #include "GameTables.h"
 #include "IDLists.h"
@@ -578,6 +579,35 @@ namespace
             state->GetShipObject()->OnTargetChanged(left.GateID);
     }
 
+    // Decomp-only: buying or selling commodities changes the reputation with the faction that
+    // owns the base. The rate comes from the goods_buy / goods_sell events of empathy.ini and is
+    // the reputation per 100000 credits of trade value. Only market transactions reach here:
+    // equipment and ships use other requests, so they never count.
+    void ApplyGoodsTradeReputation(GameClientID playerID, UniverseBaseID baseID, TradeGoodID goodID,
+                                   unsigned int count, bool buying)
+    {
+        CContentPlayerState* const state = FindContentPlayerState(playerID);
+        if (state == nullptr)
+            return;
+        CContentBase* const base = FindContentBaseInfo(baseID);
+        if (base == nullptr)
+            return;
+        ReputationGroupID faction = base->LocalFaction;
+        if (faction == NO_AFFILIATION && !base->Factions.empty())
+            faction = base->Factions.front().Group;
+        if (faction == NO_AFFILIATION)
+            return;
+        float const rate =
+            GetFactionEventRate(faction, buying ? FACTION_EVENT_GOODS_BUY : FACTION_EVENT_GOODS_SELL);
+        if (rate == 0.0f)
+            return;
+        float unitPrice = 0.0f;
+        if (pub::Market::GetPrice(baseID, goodID, unitPrice) != 0 || unitPrice <= 0.0f)
+            return;
+        float const delta = (float)((double)rate * (double)unitPrice * (double)count / 100000.0);
+        ApplyFactionReputationChange(state->GetReputation(), delta, faction, /*empathy*/true);
+    }
+
     // Messages about a player without a state are ignored.
     // Retail: 0x06efec50
     void CGameSupport::HandleMessage(pub::Controller::Message messageID, void const* parms)
@@ -626,6 +656,18 @@ namespace
         case Message::SYSTEM_ENTER:
             OnSystemEnter(ReadMessage<Message::SYSTEM_ENTER>(parms));
             break;
+        case Message::GF_GOOD_BUY:
+        {
+            pub::Controller::GoodBuyMessage const& msg = ReadMessage<Message::GF_GOOD_BUY>(parms);
+            ApplyGoodsTradeReputation(msg.PlayerID, msg.BaseID, msg.GoodID, msg.Count, /*buying*/true);
+            break;
+        }
+        case Message::GF_GOOD_SELL:
+        {
+            pub::Controller::GoodSellMessage const& msg = ReadMessage<Message::GF_GOOD_SELL>(parms);
+            ApplyGoodsTradeReputation(msg.PlayerID, msg.BaseID, msg.GoodID, msg.Count, /*buying*/false);
+            break;
+        }
         case Message::LOAD_GAME:
             OnLoadGame(&ReadMessage<Message::LOAD_GAME>(parms));
             break;
