@@ -46,6 +46,10 @@
 namespace
 {
     constexpr int SCRIPT_END_EXTRA_TICK_MS = 100;
+    // Upper bound for how long Update may keep a scene open past its duration waiting for a voice
+    // line that is still playing (IsVoiceOverflowing). Normal overflow is well under 1 s; this only
+    // limits a hold if a sound handle never reports completion. Raise it for unusually long lines.
+    constexpr int VOICE_HOLD_CAP_MS = 5000;
 } // namespace
 
 // Retail: 0x0044eab0
@@ -76,6 +80,7 @@ void GFScript::Init()
     m_Finished = false;
     m_PlayerPose.reset();
     m_FadeStarted = false;
+    m_VoiceHoldMs = 0;
 }
 
 // Retail: 0x0044ece0
@@ -203,6 +208,21 @@ int GFScript::GetSoundTailMs() const
     return tail;
 }
 
+// Not retail: a voice line that is longer than the scene would be cut off when the manager tears the
+// sequence down at the duration (which stops CThornSound mid-line). True while any non-looping voice
+// line of this script is still playing, so Update can hold the scene open until the line finishes.
+bool GFScript::IsVoiceOverflowing() const
+{
+    for (GFScriptSoundEvent const& event : m_SoundEvents)
+    {
+        if (event.Sound == nullptr || event.Loop)
+            continue;
+        if (event.Sound->IsVoicePlaying())
+            return true;
+    }
+    return false;
+}
+
 // Retail: 0x0044f550
 void GFScript::StopScriptSounds()
 {
@@ -283,6 +303,7 @@ void GFScript::Start(IScriptEngine* engine, char const* scriptFile, char const* 
     m_Engine = engine;
     m_Settings = settings;
     m_FadeStarted = false;
+    m_VoiceHoldMs = 0;
     m_Name = name;
     m_ScriptFile = scriptFile;
     if (m_Engine == nullptr)
@@ -331,6 +352,13 @@ bool GFScript::Update(int ms)
         m_Finished = !m_Settings.Loop && clock >= (unsigned)m_Duration;
         if (m_Settings.Fade && !m_FadeStarted)
             StartFadeAtEnd((unsigned)m_Duration - clock);
+        // Hold a finished scene open while a voice line is still playing (capped), so an over-long
+        // line is heard in full instead of being cut off by the sequence teardown.
+        if (m_Finished && m_VoiceHoldMs < VOICE_HOLD_CAP_MS && IsVoiceOverflowing())
+        {
+            m_VoiceHoldMs += ms;
+            m_Finished = false;
+        }
     }
     if (!m_Finished)
         return false;

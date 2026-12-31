@@ -123,6 +123,18 @@ bool CThornSound::IsHoldingScript() const
     return m_Handle->IsFinished();
 }
 
+// Not retail: whether this sound's voice line is still playing. A voice line that outlives its
+// scene would otherwise be cut off by the sequence teardown; GFScript::Update uses this to hold the
+// scene open until the line finishes.
+bool CThornSound::IsVoicePlaying() const
+{
+    if (!m_Voice || m_Music || m_Ambient)
+        return false;
+    if (m_Handle == nullptr)
+        return false;
+    return !m_Handle->IsFinished();
+}
+
 // "$BGCS_..." names stand for a line that depends on the speaker: the character resolves the names
 // of bases and factions, and "$BGCS_Trent_<name>_<n>" picks a random line from 0 to n - 1. m_Arch
 // does not change when the line, the voice or the needed character is missing.

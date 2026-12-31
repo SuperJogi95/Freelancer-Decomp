@@ -36,6 +36,9 @@ struct CThornSound : CThornComponent
     // True when a voice line has finished and m_HoldScript is set. The script then skips the rest
     // of its event.
     bool IsHoldingScript() const;
+    // True while this sound's own voice line is still playing. False for background music/ambient
+    // and non-voice sounds, and for a line whose sound event has not started yet (null handle).
+    bool IsVoicePlaying() const;
 
     Genresult DACOM_API SetTransform(const Transform* transform) override;
     Genresult DACOM_API GetTransform(Transform* outTransform) override;

@@ -189,6 +189,10 @@ struct GFScript
     char const* GetScriptFile() const { return m_ScriptFile.c_str(); }
 
 private:
+    // True while a non-looping voice line of this script is still playing; Update holds a finished
+    // scene open for it so an over-long line is not cut off (definition in Script.cpp).
+    bool IsVoiceOverflowing() const;
+
     Csys m_Frame;                       // identity unless SetFrame was called
     CRoomRuntime* m_Room;
     GFScriptSequence* m_Sequence;
@@ -201,6 +205,7 @@ private:
     GFScriptSettings m_Settings;        // of the sequence; the scene can set another Priority
     bool m_FadeStarted;
     bool m_Finished;
+    int m_VoiceHoldMs;                  // ms a finished scene is held for an over-long voice line
     std::optional<PlayerPose> m_PlayerPose;
     std::string m_Name;                 // of the sequence, empty for none
     std::string m_ScriptFile;
