@@ -246,6 +246,14 @@ Genresult DACOM_API CThornSound::StopSound(ThornSoundEventDesc const*)
 {
     if (m_Music || m_Ambient)
         return GR_OK;
+    // Not retail: do not clip a voice line that is still speaking. The .thn gives the sound event
+    // the duration of the ORIGINAL line, and the scene timeline stops the event at that time; a
+    // re-recorded line that runs a little longer would be cut off exactly at the hand-off to the
+    // next speaker. Let it finish instead - GFScript::Update holds the scene until the line ends
+    // (IsVoiceOverflowing), and teardown stops it if the scene ends first. A finished voice, a null
+    // handle, or any non-voice sound stops as before.
+    if (m_Voice && m_Handle != nullptr && !m_Handle->IsFinished())
+        return GR_OK;
     StopOwnSound();
     return GR_OK;
 }
